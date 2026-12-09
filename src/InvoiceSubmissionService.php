@@ -54,6 +54,12 @@ class InvoiceSubmissionService
 
         $submissionStatus = $isSimplified ? $response['reportingStatus'] : $response['clearanceStatus'];
         $isSubmitted = $submissionStatus === ($isSimplified ? 'REPORTED' : 'CLEARED');
+
+        // For standard invoices ZATCA signs the invoice and adds the QR code, so both come from its response.
+        $clearedInvoice = $isSimplified ? null : ($response['clearedInvoice'] ?? null);
+        $clearedInvoiceXml = $clearedInvoice ? base64_decode($clearedInvoice, true) : false;
+        $qrCode = $clearedInvoiceXml ? (new QrCodeExtractorService())->extract($clearedInvoiceXml) : null;
+
         return new SubmissionResponse(
             validationResults: new ValidationResults(
                 infoMessages: $response['validationResults']['infoMessages'],
@@ -63,6 +69,8 @@ class InvoiceSubmissionService
             ),
             status: $submissionStatus,
             isSubmitted: $isSubmitted,
+            clearedInvoice: $clearedInvoice,
+            qrCode: $qrCode,
         );
     }
 }

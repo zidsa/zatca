@@ -230,6 +230,11 @@ $response = $submissionService->submit(
 if ($response->isSubmitted) {
     echo "Invoice submitted successfully!" . PHP_EOL;
     echo "Status: " . $response->status . PHP_EOL;
+
+    // Standard invoices only: ZATCA signs the invoice and adds its QR code.
+    // Keep the cleared invoice (base64 XML) and use this QR code on the invoice.
+    $clearedInvoice = $response->clearedInvoice;
+    $qrCode = $response->qrCode;
 } else {
     echo "Submission failed!" . PHP_EOL;
     print_r($response->validationResults->errorMessages);
@@ -443,6 +448,12 @@ Generates ZATCA-compliant QR codes.
 **Methods:**
 - `generate(CSID $csid, string $invoiceHash, string $canonicalXml, string $signatureValue): string`
 
+#### QrCodeExtractorService
+Reads the QR code embedded in a signed invoice XML, such as a cleared invoice.
+
+**Methods:**
+- `extract(string $invoiceXml): ?string`
+
 #### ProductionCsidGeneratorService
 Requests production certificates after compliance validation.
 
@@ -454,6 +465,9 @@ Submits invoices to ZATCA via Reporting or Clearance APIs.
 
 **Methods:**
 - `submit(CSID $csid, bool $isSimplified, string $invoiceHash, string $invoiceUuid, string $invoiceXml): SubmissionResponse`
+
+`SubmissionResponse` holds `validationResults`, `status` (reporting or clearance status) and `isSubmitted`.
+For standard invoices it also holds `clearedInvoice`, the base64 invoice XML that ZATCA signed, and `qrCode`, the QR code read from it. Both are `null` for simplified invoices and for invoices that were not cleared.
 
 ### Entities
 
